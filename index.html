@@ -63,7 +63,10 @@
   #start .box{max-width:320px;color:#fff;text-shadow:0 2px 14px rgba(50,30,15,.6)}
   #start h1{margin:0 0 6px;font-size:32px;line-height:1.1}
   #start p{margin:0 0 20px;font-size:16px;font-weight:600;opacity:.95}
+  #start .btns{display:flex;flex-direction:column;align-items:center;gap:10px}
   #start button{font:inherit;font-weight:800;font-size:18px;border:0;border-radius:30px;padding:15px 30px;background:#fff;color:#c4582f;box-shadow:0 8px 24px rgba(40,20,10,.4);cursor:pointer}
+  #start button.ghost{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.9);box-shadow:none}
+  .testvib{display:block;width:100%;margin-top:8px;border:0;background:none;font:inherit;font-weight:800;font-size:12.5px;letter-spacing:.4px;text-transform:uppercase;color:#8a6a58;cursor:pointer;padding:8px 0 0;touch-action:manipulation}
   #nogl{display:none;position:absolute;inset:0;z-index:30;place-items:center;text-align:center;padding:30px;background:#e9dccb;font-weight:700}
 </style>
 </head>
@@ -101,12 +104,13 @@
     </div>
     <div class="lbl"><span>Barriguinha</span></div>
     <div class="slrow"><span>magrinho</span><input id="belly" type="range" min="0" max="100" value="40" aria-label="Tamanho da barriguinha"><span>fofão</span></div>
+    <button type="button" id="testVib2" class="testvib">Testar vibração</button>
   </div>
 
-  <div id="start"><div class="box"><h1>Carinho no<br>Gatinho 🐱</h1><p>Passe a mão nele e ouça o ronronar.<br>Com som, é melhor!</p><button id="startBtn">Começar o carinho</button></div></div>
+  <div id="start"><div class="box"><h1>Carinho no<br>Gatinho 🐱</h1><p>Passe a mão nele e ouça o ronronar.<br>Com som, é melhor!</p><div class="btns"><button id="startBtn" type="button">Começar o carinho</button><button id="testVib" type="button" class="ghost">Testar vibração</button></div></div></div>
   <div id="nogl">Seu navegador não conseguiu abrir o gráfico 3D (WebGL). Tente abrir em outro navegador.</div>
 </div>
-<script src="app.js?v=20261128h"></script>
+<script src="app.js?v=20261128i"></script>
 <div style="position:fixed;left:0;right:0;bottom:0;text-align:center;font:800 15px system-ui,sans-serif;color:#ff7a2f;text-shadow:0 1px 3px rgba(0,0,0,.55);pointer-events:none;z-index:9999">Feito por Erick Dawison<svg width="16" height="16" viewBox="0 0 24 24" style="vertical-align:-1px;margin-left:4px" fill="currentColor"><ellipse cx="12" cy="16.5" rx="5" ry="4.2"/><ellipse cx="5.2" cy="10.5" rx="2.2" ry="2.8"/><ellipse cx="9.3" cy="6.2" rx="2.2" ry="2.9"/><ellipse cx="14.7" cy="6.2" rx="2.2" ry="2.9"/><ellipse cx="18.8" cy="10.5" rx="2.2" ry="2.8"/></svg></div>
 </body>
 </html>

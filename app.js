@@ -289,45 +289,66 @@ function onMove(x, y, now) {
 
 /* ====================== Entrada ====================== */
 stage.addEventListener('pointermove', (e) => {
-  if (e.target.closest && e.target.closest('.panel,.tbtns,#start')) { S.hand.vis = false; S.hand.over = false; S.hand.t = 0; S.hand.x = -999; return; }
-  onMove(e.clientX - stage.getBoundingClientRect().left, e.clientY - stage.getBoundingClientRect().top, performance.now());
-}, { passive: true });
+  if (e.target.closest && e.target.closest('.panel,.tbtns,#start')) { S.hand.vis = false; S.hand.over = false; S.hand.t = 0; S.hand.x = -999; Hap.stop(); return; }
+  const now = performance.now();
+  onMove(e.clientX - stage.getBoundingClientRect().left, e.clientY - stage.getBoundingClientRect().top, now);
+  Hap.pulse(now);
+}, { passive: false });
 stage.addEventListener('pointerdown', (e) => {
   if (e.target.closest('.panel,.tbtns,#start')) return;
   S.hand.x = -999; S.hand.t = 0;
   const r = stage.getBoundingClientRect();
-  onMove(e.clientX - r.left, e.clientY - r.top, performance.now());
+  const now = performance.now();
+  onMove(e.clientX - r.left, e.clientY - r.top, now);
   try { stage.setPointerCapture(e.pointerId); } catch (_) {}
-  Snd.start(); Hap.prime();
+  Snd.start();
+  Hap.pulse(now);
 });
 function release(e) {
   if (e.pointerType === 'touch') { S.hand.t = 0; S.hand.x = -999; S.hand.vis = false; S.hand.over = false; }
-  Hap.update(false, 0, 0);
+  Hap.stop();
 }
 stage.addEventListener('pointerup', release);
 stage.addEventListener('pointercancel', release);
-stage.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { S.hand.vis = false; S.hand.x = -999; S.hand.over = false; Hap.update(false, 0, 0); } });
+stage.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { S.hand.vis = false; S.hand.x = -999; S.hand.over = false; Hap.stop(); } });
 stage.addEventListener('contextmenu', (e) => e.preventDefault());
-stage.addEventListener('touchmove', (e) => { if (!e.target.closest('.panel')) e.preventDefault(); }, { passive: false });
+stage.addEventListener('touchmove', (e) => {
+  if (e.target.closest && e.target.closest('.panel')) return;
+  e.preventDefault();
+  Hap.pulse(performance.now());   // mesmo gesto do toque; o estado já veio do pointermove
+}, { passive: false });
 
 
-/* vibração no carinho (navigator.vibrate): pulsos curtos no ritmo do cafuné */
+/* vibração no carinho: só dispara de dentro de pointer/touch (ativação do usuário) */
 const Hap = (() => {
-  let ok = typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
+  const has = typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
   let on = true, last = 0, buzzing = false;
-  const go = (pat) => { if (!ok) return; try { if (!navigator.vibrate(pat)) ok = false; } catch (_) { ok = false; } };
+  const go = (pat) => {
+    if (!has) return false;
+    try { return navigator.vibrate(pat) !== false; } catch (_) { return false; }
+  };
   const stop = () => { if (!buzzing) return; buzzing = false; go(0); };
   return {
-    ok: () => ok,
+    ok: () => has,
+    on: () => on,
     set(v) { on = !!v; if (!on) stop(); },
-    prime() { go(0); },
-    update(stroking, I, now) {
-      if (!ok || !on || !stroking) { stop(); return; }
-      const pulse = Math.round(8 + 17 * I);          // 8–25 ms
-      const gap = Math.round(200 - 145 * I);          // ~200 ms → ~55 ms, nunca some
-      if (now - last < pulse + gap) return;           // não encadear: nunca vibra contínuo
+    stop,
+    test() {                  // gesto do usuário: pulso único e nítido
+      if (!on) return false;
+      buzzing = true; last = performance.now();
+      return go(200);
+    },
+    pulse(now) {              // chamar só de pointermove/touchmove/pointerdown
+      if (!has || !on) return;
+      const H = S.hand;
+      const stroking = H.vis && H.over && S.speed > 25 && (now - S.lastEv < 350);
+      if (!stroking) { stop(); return; }
+      if (now - last < 180) return;                  // no máximo a cada ~180 ms (não cancela o pulso anterior)
+      const I = Math.min(1, S.speed / 650);
+      const pulse = Math.round(30 + 30 * I);         // 30–60 ms (motores Samsung ignoram pulsos curtos)
+      const gap = Math.round(80 - 20 * I);
       last = now; buzzing = true;
-      go(pulse);
+      go([pulse, gap, pulse]);                       // ex. [40, 60, 40]
     },
   };
 })();
@@ -349,9 +370,13 @@ bellyEl.addEventListener('input', () => { S.bellyTarget = bellyFromSlider(bellyE
 bellyEl.addEventListener('pointerdown', () => Snd.start());
 $('#btnMusic').addEventListener('click', (e) => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', on); Snd.start(); Snd.setMusic(on); });
 $('#btnSfx').addEventListener('click', (e) => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', on); Snd.start(); Snd.setSfx(on); });
-$('#btnVib').addEventListener('click', (e) => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', on); Hap.set(on); Hap.prime(); });
-$('#startBtn').addEventListener('click', () => { Snd.start(); Hap.prime(); $('#start').classList.add('gone'); });
-$('#start').addEventListener('pointerdown', () => { Snd.start(); Hap.prime(); });
+$('#btnVib').addEventListener('click', (e) => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', on); Hap.set(on); if (on) Hap.test(); });
+$('#startBtn').addEventListener('click', () => { Snd.start(); $('#start').classList.add('gone'); });
+$('#start').addEventListener('pointerdown', () => Snd.start());
+function testVib(e) { e.preventDefault(); e.stopPropagation(); Snd.start(); Hap.set(true); const b = $('#btnVib'); if (b) b.setAttribute('aria-pressed', 'true'); Hap.test(); }
+$('#testVib').addEventListener('click', testVib);
+$('#testVib2').addEventListener('click', testVib);
+
 
 /* ====================== Corações ====================== */
 const heartsEl = $('#hearts'); let lastHeart = 0;
@@ -422,7 +447,6 @@ function frame(now) {
 
   // áudio
   Snd.update(S.purr, I, moving, dt);
-  Hap.update(moving, I, now);
 
   // corações
   if (S.purr > 0.35 && now - lastHeart > 520 - S.purr * 260) { lastHeart = now; heart(H.x + (Math.random() - .5) * L.handW * .6, H.y - L.handW * .2); }
